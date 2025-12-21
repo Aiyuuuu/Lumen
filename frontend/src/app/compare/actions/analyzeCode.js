@@ -70,13 +70,38 @@ sonar.sourceEncoding=UTF-8
   console.log(`Running SonarQube analysis for ${projectKey}...`);
   console.log(`Project directory: ${projectDir}`);
 
-  let wslPath = projectDir.replace(/\\/g, "/");
-  if (wslPath.match(/^[A-Za-z]:/)) {
-    const driveLetter = wslPath[0].toLowerCase();
-    wslPath = `/mnt/${driveLetter}${wslPath.substring(2)}`;
+  // Normalize path for Docker Desktop (works on Windows, macOS, Linux)
+  let dockerPath = projectDir.replace(/\\/g, "/");
+  
+  // On Windows, convert C:\path to /c/path format for Docker
+  if (process.platform === "win32" && dockerPath.match(/^[A-Za-z]:/)) {
+    const driveLetter = dockerPath[0].toLowerCase();
+    dockerPath = `/${driveLetter}${dockerPath.substring(2)}`;
   }
 
-  const command = `wsl -e docker run --rm --network=host -v "${wslPath}:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.host.url=${SONARQUBE_URL} -Dsonar.login=${SONARQUBE_TOKEN}`;
+  console.log(`Docker mount path: ${dockerPath}`);
+
+  // Determine the host URL for Docker to access SonarQube
+  // On Windows/Mac with Docker Desktop, use host.docker.internal
+  // On Linux, use the actual localhost IP or host network mode
+  let sonarHostUrl = SONARQUBE_URL;
+  
+  // If using localhost, convert to host.docker.internal for Docker Desktop
+  if (sonarHostUrl.includes("localhost") || sonarHostUrl.includes("127.0.0.1")) {
+    if (process.platform === "win32" || process.platform === "darwin") {
+      sonarHostUrl = sonarHostUrl.replace("localhost", "host.docker.internal")
+                                 .replace("127.0.0.1", "host.docker.internal");
+    }
+  }
+
+  console.log(`SonarQube host URL for Docker: ${sonarHostUrl}`);
+
+  // For Linux, use --network=host; for Windows/Mac, use default bridge network
+  const networkFlag = process.platform === "linux" ? "--network=host" : "";
+
+  const command = `docker run --rm ${networkFlag} -v "${dockerPath}:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.host.url=${sonarHostUrl} -Dsonar.login=${SONARQUBE_TOKEN}`.trim();
+
+  console.log(`Executing: ${command}`);
 
   try {
     const { stdout, stderr } = await execAsync(command, {

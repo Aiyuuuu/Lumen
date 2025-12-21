@@ -70,7 +70,7 @@ export async function analyzeSemgrep(humanCode, llmCode, language = "js") {
 }
 
 /**
- * Analyze a single code sample with Semgrep via Docker (in WSL if needed).
+ * Analyze a single code sample with Semgrep via Docker Desktop.
  */
 async function analyzeSingleCodeSemgrep(code, projectKey, language) {
   const projectDir = path.join(TEMP_DIR, projectKey);
@@ -82,17 +82,19 @@ async function analyzeSingleCodeSemgrep(code, projectKey, language) {
   console.log(`\n🔎 Running Semgrep analysis for ${projectKey}...`);
   console.log(`Project directory: ${projectDir}`);
 
-  // Convert Windows path to WSL-compatible
-  let wslPath = projectDir.replace(/\\/g, "/");
-  if (wslPath.match(/^[A-Za-z]:/)) {
-    const driveLetter = wslPath[0].toLowerCase();
-    wslPath = `/mnt/${driveLetter}${wslPath.substring(2)}`;
+  // Normalize path for Docker Desktop (works on Windows, macOS, Linux)
+  let dockerPath = projectDir.replace(/\\/g, "/");
+  
+  // On Windows, convert C:\path to /c/path format for Docker
+  if (process.platform === "win32" && dockerPath.match(/^[A-Za-z]:/)) {
+    const driveLetter = dockerPath[0].toLowerCase();
+    dockerPath = `/${driveLetter}${dockerPath.substring(2)}`;
   }
 
-  console.log(`WSL path: ${wslPath}`);
+  console.log(`Docker mount path: ${dockerPath}`);
 
-  // Semgrep Docker command
-  const command = `wsl -e docker run --rm -v "${wslPath}:/src" semgrep/semgrep semgrep --config=auto --json --no-git-ignore /src/code.${language}`;
+  // Semgrep Docker command for Docker Desktop
+  const command = `docker run --rm -v "${dockerPath}:/src" semgrep/semgrep semgrep --config=auto --json --no-git-ignore /src/code.${language}`;
   console.log(`Executing: ${command}\n`);
 
   try {

@@ -71,29 +71,21 @@ async function analyzeSingleCodeWithBandit(code, identifier) {
   console.log(`Running Bandit analysis for ${identifier}...`);
   console.log(`Project directory: ${projectDir}`);
 
-  // Convert Windows path to WSL path if needed
-  let wslFilePath = filePath.replace(/\\/g, "/");
-  let wslOutputPath = outputPath.replace(/\\/g, "/");
-
-  if (wslFilePath.match(/^[A-Za-z]:/)) {
-    const driveLetter = wslFilePath[0].toLowerCase();
-    wslFilePath = `/mnt/${driveLetter}${wslFilePath.substring(2)}`;
-    wslOutputPath = `/mnt/${driveLetter}${wslOutputPath.substring(2)}`;
+  // Normalize path for Docker Desktop (works on Windows, macOS, Linux)
+  let dockerPath = projectDir.replace(/\\/g, "/");
+  
+  // On Windows, convert C:\path to /c/path format for Docker
+  if (process.platform === "win32" && dockerPath.match(/^[A-Za-z]:/)) {
+    const driveLetter = dockerPath[0].toLowerCase();
+    dockerPath = `/${driveLetter}${dockerPath.substring(2)}`;
   }
 
-  console.log(`WSL file path: ${wslFilePath}`);
-  console.log(`WSL output path: ${wslOutputPath}`);
+  console.log(`Docker mount path: ${dockerPath}`);
 
-  // Run Bandit via Docker
+  // Run Bandit via Docker Desktop
   // -f json: Output format as JSON
   // -o: Output file path
-  // -r: Recursive (for directories)
-  // -ll: Only show issues of level LOW or higher
-  const command = `wsl -e docker run --rm -v "${path.dirname(
-    wslFilePath
-  )}:/code" cytopia/bandit -f json -o /code/bandit-report.json /code/${path.basename(
-    filePath
-  )}`;
+  const command = `docker run --rm -v "${dockerPath}:/code" cytopia/bandit -f json -o /code/bandit-report.json /code/code.py`;
 
   console.log(`Executing: ${command}`);
 
