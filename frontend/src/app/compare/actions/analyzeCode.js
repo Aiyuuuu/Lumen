@@ -100,6 +100,7 @@ async function runSonarAnalysis(projectDir, projectKey) {
           "sonar.sources": ".", // Scan all files in dir (human.js and llm.js)
           "sonar.scm.disabled": "true",
           "sonar.sourceEncoding": "UTF-8",
+          "sonar.sensor.cache.enable": "false",
         },
       },
       async (err, result) => {
