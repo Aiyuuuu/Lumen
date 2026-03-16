@@ -13,7 +13,7 @@ const sanitizeCode = (code) => {
 };
 
 export async function analyzeAiServer(humanCode, llmCode) {
-  const AI_SERVER_URL = `${process.env.AI_SERVER_URL}/analyze`;
+  const AI_SERVER_URL = `${process.env.AI_SERVER_API_URL}/analyze`;
 
   try {
     const payloads = [
@@ -28,8 +28,8 @@ export async function analyzeAiServer(humanCode, llmCode) {
         // Based on the prompt, it seems we send the raw code text in the "code" field.
         
         const response = await axios.post(AI_SERVER_URL, {
-          language: "javascript", // Defaulting as per prompt example, strictly could be dynamic but fine for now
-          framework: "React, Node.js, Express", // Defaulting as per prompt example
+          language: "detect yourself", // Defaulting as per prompt example, strictly could be dynamic but fine for now
+          framework: "detect yourself", // Defaulting as per prompt example
           code: item.code
         }, {
           headers: {
